@@ -5,16 +5,17 @@ description: "Review recorded footage and create or revise short-form videos (Re
 
 # Video Editing
 
-Turn the current project's footage into useful, self-contained short videos using Pedro's editing preferences. Treat project paths as relative to the user's project, not this installed skill directory.
+Turn the current project's footage into useful, self-contained short videos using Pedro's editing preferences. Explicit user instructions and the project brief take priority over the defaults in this skill.
 
-Read [the editing rules](references/editing-rules.md) before planning a new project or making a full edit. For a narrow revision, consult the relevant sections and preserve the latest approved decisions. Explicit user instructions and the project brief take priority over these defaults.
+Treat paths as relative to the user's **project folder** (the current working directory), not this skill directory. Skill scripts live in `scripts/` next to this file.
 
-## Work from the current project
+## 0. Check dependencies
 
-Inspect the supplied footage, `sources/`, `assets/`, `references/`, any `brief.md`, applicable `AGENTS.md` or `CLAUDE.md` instructions, and prior approved edits. Work with the user's existing structure rather than reorganizing it unnecessarily. Choose suitable tools yourself; do not require the user to name libraries or assume software is installed — check and install dependencies as described below.
+Required: `ffmpeg` + `ffprobe` (cutting, cropping, audio cleanup, export, the bundled checker), `python3` 3.9+, and a speech-to-text tool for transcription and subtitles (e.g. `faster-whisper` or `openai-whisper`). Optional: `numpy`, `opencv-python`, `mediapipe` (face tracking, punch-ins, title-behind-head masks).
 
-Separate reusable workflow from project identity. Use the current project's logo, fonts, references, and audience. Do not bring another project's footage, brand assets, or claims into a new project without instructions.
+Check with `ffmpeg -version`, `ffprobe -version`, `python3 --version`, `python3 -c "import faster_whisper"`.
 
+<<<<<<< HEAD
 ## Framework and composition projects
 
 Treat a project with an HTML/composition entry point as an editable video project, not as an unrelated web project:
@@ -43,80 +44,96 @@ Use `npx hyperframes lint` after structural changes and `npx hyperframes check -
 For the complete composition-project convention and quality gate, read [composition-projects.md](references/composition-projects.md).
 
 ## Check and install dependencies
+=======
+If something is missing, **install it instead of stopping or silently skipping the step** — tell the user in one line what you're installing and why, then do it:
+- Python packages: create or reuse a project-local virtual environment — `python3 -m venv .venv && .venv/bin/pip install <package>` — then run scripts with `.venv/bin/python`. Never install into the system Python.
+- System tools: `sudo pacman -S --needed ffmpeg` (Arch) / `sudo apt install ffmpeg` (Debian/Ubuntu) / `brew install ffmpeg` (macOS) / `winget install ffmpeg` (Windows). These need `sudo`: if you can't run it, give the user the command to run as `! sudo pacman -S --needed ffmpeg` and continue once it's done.
+>>>>>>> b6859da (Restructure skill to match social-media-posts layout)
 
-> [!IMPORTANT]
-> Before editing, confirm that every tool and library the task needs is available. Typical requirements:
->
-> - `ffmpeg` and `ffprobe` (cutting, cropping, audio cleanup, export, and the bundled checker)
-> - `python3` (3.9+) for the bundled scripts and any helper scripts
-> - A speech-to-text tool for transcription and subtitles, e.g. `faster-whisper` or `openai-whisper`
-> - Python libraries for any advanced step you choose, e.g. `numpy`, `opencv-python`, `mediapipe` (face tracking, punch-ins, title-behind-head masks)
+Re-check versions after installing. If an install fails, show the error and the exact command.
 
-Check with commands such as `ffmpeg -version`, `ffprobe -version`, `python3 --version`, and `python3 -c "import faster_whisper"`.
+## Project folder structure
 
-> [!WARNING]
-> If anything is missing, install it instead of stopping or silently skipping the step:
->
-> 1. Python packages: create or reuse a project-local virtual environment and install there — `python3 -m venv .venv && .venv/bin/pip install <package>` — then run scripts with `.venv/bin/python`. Do not install into the system Python.
-> 2. System tools: use the platform package manager — `sudo pacman -S ffmpeg` (Arch), `sudo apt install ffmpeg` (Debian/Ubuntu), `brew install ffmpeg` (macOS), `winget install ffmpeg` (Windows).
-> 3. Tell the user what you are installing and why. If an install needs `sudo`/administrator rights you cannot provide, or it fails, show the exact command and ask the user to run it, then continue once it is available.
-> 4. Re-run the check to verify the install before continuing with the edit.
+The skill works best with this layout in the project folder (one folder per client/shoot):
 
-## Match the requested scope
-
-## WORKFLOW MODES AND ACTIONS
-The video editing process is modular. Always identify the user's primary goal to determine which workflow module to initiate.
-
-### 🎬 MODE: STORYBOARDING & PLANNING (Initial Pass)
-Use this mode when generating a full narrative plan from raw footage.
-**Goal:** Produce a comprehensive, structured proposal for review and approval.
-**Inputs Required:** Source Footage (`sources/`), Project Brief (`brief.md`).
-**Process:**
-1.  Perform initial analysis including full transcription of source footage.
-2.  Generate a detailed storyboard proposal (including timestamps, suggested crops, draft subtitle timing) covering the entire narrative flow.
-3.  Present this structured plan to the user for explicit approval, editing, or feedback *before* any rendering occurs.
-
-### ✂️ MODE: CROP_ONLY (Direct Edit)
-Use this mode when structural changes are explicitly unwanted; only selective cropping is needed.
-**Goal:** Execute targeted video cropping based on precise time codes and visual instructions.
-**Inputs Required:** Source Footage, Specific Time Range/Coordinates (e.g., "10:00 to 10:30").
-**Process:**
-1.  Validate the request for structural changes (if none are mentioned, assume only a crop).
-2.  Execute targeted video cropping directly using provided time codes and coordinates without generating any storyboard or requiring narrative sign-off.
-
-### 📝 MODE: SUBTITLE_GENERATION (Standalone)
-Use this mode when the goal is purely to generate synchronized subtitle files.
-**Goal:** Produce accurate subtitle data for a given segment of footage.
-**Inputs Required:** Source Footage, Time Range, Desired Language.
-**Process:**
-1.  Transcribe and time-sync the speech within the specified time range.
-2.  Generate industry-standard subtitle formats (e.g., SRT) ready for export alongside the final video.
-
-### 🚀 MODE: FINAL_EDIT (Full Production)
-Use this mode when all assets, plans, and revisions are approved, or a full edit is requested.
-**Goal:** Produce the finished, polished video file.
-**Process:**
-1.  (If not already done) Finalize the storyboard and get final user sign-off.
-2.  Apply the personal style defaults (Vertical framing, captions, etc.).
-3.  Execute all necessary edits (cuts, sound mixing, graphics).
-4.  Export a new version of the video file.
-
-**Always check:** Before finalizing any edit or export, always provide a detailed summary of what was changed from previous versions.
-
-## Apply the personal style defaults
-
-Use comfortable vertical framing, selective punch-ins, short accurate phrase captions, natural cleaned speech, a readable oversized opening title, and a supplied signature at bottom right. A title behind the head is a preferred effect when footage and references support a clean moving mask. Let the project references guide the specific treatment. Be creative when assets are absent while keeping explanations accurate and visual choices coherent.
-
-The detailed rules define storyboard fields, sound treatment, asset use, title masks, caption timing, delivery, and verification. Keep originals intact and retain reproducible edit records.
-
-## Verify the delivered file
-
-For default 1080 × 1920 exports, run the bundled technical checker with its absolute path:
-
-```bash
-python /path/to/video-editing/scripts/check-video-export.py /path/to/finished-reel.mp4
+```
+<project>/
+├── brief.md                  # optional: audience, goal, language, clips wanted
+├── sources/                  # raw footage — never modified or renamed
+├── assets/
+│   ├── logos/                # signature / logo (transparent PNG or SVG)
+│   ├── fonts/                # TTF / OTF
+│   └── music/                # licensed music and sound effects
+├── references/               # example videos, style notes (+ notes.md)
+├── work/                     # derived media: proxies, cleaned audio, masks, crops
+├── transcripts/              # transcriptions with timestamps
+├── compositions/             # storyboards, edit decisions, editable project files
+└── exports/                  # numbered deliverables: <topic>-reel-01-v01.mp4 + .srt
 ```
 
-The checker requires `ffprobe` and `ffmpeg`, checks display geometry across all decoded frames, compares audio/video durations, and decodes the export. It reads the file without changing it. Use `--width` and `--height` for another requested output size.
+Rules:
+- **Existing project with its own structure:** don't reorganize it. Map what's there, tell the user which files you'll use, and only create the folders you need to write to (`work/`, `transcripts/`, `compositions/`, `exports/`).
+- **Empty or new project:** say you'll create the structure, then run `scripts/init_project.sh`. It only creates missing folders plus `brief.md` and `references/notes.md` templates, and never moves or overwrites files. Ask the user to drop footage in `sources/` and logos/fonts/music in `assets/`.
+- Keep original media and filenames intact. Do not bring another project's footage, brand assets or claims into a new project without instructions.
 
-Technical checks complement playback review; they cannot assess composition, title-mask edges, cut quality, caption accuracy, or how the voice sounds. Inspect those separately and report any unavailable review capability honestly. Deliver clear links to the latest versions and the subtitle files without publishing externally unless requested.
+## 1. Intake — identify the mode
+
+Read `brief.md`, applicable `AGENTS.md` / `CLAUDE.md` instructions and prior approved edits. Identify the user's primary goal and pick the matching mode; ask only for information that materially affects the result and can't be inferred from the footage, brief or references.
+
+| Mode | Use when | Inputs | Output |
+|---|---|---|---|
+| 🎬 **Storyboard** | A full plan from raw footage is wanted | `sources/`, `brief.md` | Clip recommendation + storyboards for review; no render |
+| ✂️ **Crop only** | Only selective cropping; no structural changes | Footage + time range / coordinates (e.g. "10:00 to 10:30") | Cropped file; no storyboard or narrative sign-off |
+| 📝 **Subtitles** | Only synced subtitle files | Footage + time range + language | `.srt` (or other standard format) ready for export |
+| 🚀 **Final edit** | Assets/plans approved, or a finished video is requested | Everything above | Finished export(s) + `.srt` |
+
+For a narrow revision, consult only the relevant references and preserve the latest approved decisions.
+
+## 2. Review footage & storyboard
+
+Inspect every relevant source (duration, resolution, frame rate, orientation, pixel aspect ratio, audio channels, quality), transcribe the speech into `transcripts/`, and identify the strongest hooks and payoffs. Then recommend how many worthwhile, self-contained clips the footage supports and propose a storyboard for each — saved in `compositions/`.
+
+Storyboard fields, review checklist and example prompt: [storyboards](references/storyboard.md).
+
+If the user asks only for a proposal, stop there. If they ask for finished videos, proceed with the recommended plan unless they explicitly want a review first. Don't add routine approval gates.
+
+## 3. Style — references, pacing, framing
+
+Look in `references/` and `assets/` and translate references into concrete choices: typography, title scale, pacing, framing, caption placement, sound. When assets are absent, be creative while keeping explanations accurate and visual choices coherent.
+
+Personal style defaults:
+- Comfortable vertical framing (head, shoulders, useful gestures) with selective punch-ins that don't compound.
+- A readable, oversized opening title; **title behind the head** is preferred when footage and references support a clean moving mask.
+- Short, accurate phrase captions; natural, cleaned speech.
+- Supplied signature/logo at bottom right, clear of captions and platform UI.
+
+Details: [style](references/style.md), [formats & safe zones](references/formats.md), [captions](references/captions.md), [audio](references/audio.md).
+
+## 4. Edit & export
+
+Choose suitable tools yourself; don't require the user to name libraries. Put derived media in `work/`, keep reproducible edit records in `compositions/`, and export numbered versions to `exports/` (default MP4, H.264/AAC, 1080 × 1920, square pixels). Common commands: [ffmpeg recipes](references/ffmpeg-recipes.md).
+
+Never invent results, testimonials, statistics, quotations or offers, and never splice statements into claims the speaker didn't make.
+
+## 5. QA — always check before delivering
+
+1. For default 1080 × 1920 exports, run the bundled checker with its absolute path:
+   ```bash
+   python /path/to/video-editing/scripts/check-video-export.py /path/to/finished-reel.mp4
+   ```
+   It checks display geometry across all decoded frames, compares audio/video durations and decodes the export, without changing the file. Use `--width` / `--height` for other sizes.
+2. Technical checks can't assess composition, title-mask edges, cut quality, caption accuracy or how the voice sounds. Review those separately (frames, the tightest framing, every cut and zoom, captions vs speech, loudness and peaks) and report any unavailable review capability honestly.
+3. Fix observed problems and re-export. Don't label an export verified just because rendering completed.
+
+Full checklist: [export & verification](references/export.md).
+
+## 6. Deliver
+
+- Always summarize what changed from previous versions before finalizing.
+- Give clear links to the latest export(s) and subtitle files, plus a cover image when useful.
+- Preserve earlier exports; identify the recommended latest version clearly.
+
+## Scope notes
+
+- This skill edits recorded footage. For static images (covers, carousels, quote cards) hand off to `social-media-posts`; for motion-graphics-heavy videos built from HTML, HyperFrames.
+- Creating an export doesn't authorize publishing. Don't publish or send videos externally unless asked.
