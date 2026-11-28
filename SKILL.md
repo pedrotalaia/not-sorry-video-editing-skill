@@ -15,6 +15,33 @@ Inspect the supplied footage, `sources/`, `assets/`, `references/`, any `brief.m
 
 Separate reusable workflow from project identity. Use the current project's logo, fonts, references, and audience. Do not bring another project's footage, brand assets, or claims into a new project without instructions.
 
+## Framework and composition projects
+
+Treat a project with an HTML/composition entry point as an editable video project, not as an unrelated web project:
+
+- A conventional editor project may use `sources/`, `assets/`, `work/`, `compositions/`, and `exports/`.
+- A HyperFrames project can live in a directory below `compositions/` (for example, `compositions/branding-ad/index.html`). In that layout, the composition directory is the working project root.
+- Keep the framework project self-contained while preserving the parent project's raw media and reusable assets. The composition project should contain the editable HTML, project metadata, used media, fonts, and numbered exports.
+- Do not rename or flatten a working composition project just to match the conventional folder model. Update its local instructions and use its framework-specific CLI.
+- Read the project-local `AGENTS.md`, `CLAUDE.md`, `SPEC.md`, `STORYLINES.md`, and `REVIEW.md` when present. These are project decisions, not optional comments.
+
+For a new or revised HyperFrames composition, preserve this record set:
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | Root composition, variables, scene hosts, music, and SFX |
+| `compositions/*.html` | One timed scene per self-contained sub-composition |
+| `assets/` | Only media and fonts used by this project |
+| `meta.json` / `hyperframes.json` | Project identity and framework configuration |
+| `SPEC.md` | Measured creative and technical decisions |
+| `STORYLINES.md` | Story alternatives and the selected storyline |
+| `REVIEW.md` | Creative calls, checks, limitations, and next steps |
+| `exports/topic-v01.mp4` | Numbered deliverable |
+
+Use `npx hyperframes lint` after structural changes and `npx hyperframes check --json` before delivery. Inspect snapshots and the completed export; passing checks do not prove that the composition looks or sounds good.
+
+For the complete composition-project convention and quality gate, read [composition-projects.md](references/composition-projects.md).
+
 ## Check and install dependencies
 
 > [!IMPORTANT]

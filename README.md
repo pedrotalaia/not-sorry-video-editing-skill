@@ -10,7 +10,8 @@
 
 An agent skill for Claude Code and Codex that turns raw footage into short vertical
 videos (Reels, TikTok, Shorts): storyboarding, cropping, subtitles, audio cleanup,
-and checked 1080 × 1920 exports.
+and checked 1080 × 1920 exports. It also recognizes editable composition projects,
+including nested HyperFrames projects with an `index.html` and `compositions/` folder.
 
 > [!IMPORTANT]
 > **Requirements**
