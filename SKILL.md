@@ -11,18 +11,17 @@ Treat paths as relative to the user's **project folder** (the current working di
 
 ## 0. Check dependencies
 
-Required: `ffmpeg` + `ffprobe` (cutting, cropping, audio cleanup, export, the bundled checker), `python3` 3.9+, and a speech-to-text tool for transcription and subtitles (e.g. `faster-whisper` or `openai-whisper`). Optional: `numpy`, `opencv-python`, `mediapipe` (face tracking, punch-ins, title-behind-head masks).
+Required: `ffmpeg` + `ffprobe` (cutting, cropping, audio cleanup, export, the bundled checker), `python3` 3.9+, and a working local speech-to-text runtime plus model. Prefer an existing hardware-accelerated Whisper installation; do not install a Python Whisper package when a suitable `whisper-cli` already works. Optional: `numpy`, `opencv-python`, `mediapipe` (face tracking, punch-ins, title-behind-head masks).
 
-Check with `ffmpeg -version`, `ffprobe -version`, `python3 --version`, `python3 -c "import faster_whisper"`.
+Check with `ffmpeg -version`, `ffprobe -version`, `python3 --version`, and `command -v whisper-cli` / `whisper-cli --help`. Before transcription, read [local Whisper setup and hardware selection](references/transcription.md): reuse installed models, inspect the actual CPU/GPU and backend, and validate a short sample before processing the shoot. On Pedro's current desktop, prefer the existing Vulkan `whisper-cli` with `~/.local/share/whisper-vulkan/models/ggml-large-v3-turbo.bin`; re-detect hardware on other machines.
 
-<<<<<<< HEAD
 ## Framework and composition projects
 
 Treat a project with an HTML/composition entry point as an editable video project, not as an unrelated web project:
 
 - A conventional editor project may use `sources/`, `assets/`, `work/`, `compositions/`, and `exports/`.
 - A HyperFrames project can live in a directory below `compositions/` (for example, `compositions/branding-ad/index.html`). In that layout, the composition directory is the working project root.
-- Keep the framework project self-contained while preserving the parent project's raw media and reusable assets. The composition project should contain the editable HTML, project metadata, used media, fonts, and numbered exports.
+- Keep the framework project self-contained without duplicating media. Render clip-specific media (base cut, matte) directly into `compositions/<slug>/assets/`; add shared campaign media (logos, outro, fonts, music) from the campaign `assets/` as **hard links** (`ln`), not copies or symlinks. Never keep the same file in both `work/` and a composition's `assets/`. `scripts/dedupe_assets.sh` finds and links existing duplicates.
 - Do not rename or flatten a working composition project just to match the conventional folder model. Update its local instructions and use its framework-specific CLI.
 - Read the project-local `AGENTS.md`, `CLAUDE.md`, `SPEC.md`, `STORYLINES.md`, and `REVIEW.md` when present. These are project decisions, not optional comments.
 
@@ -32,7 +31,7 @@ For a new or revised HyperFrames composition, preserve this record set:
 | --- | --- |
 | `index.html` | Root composition, variables, scene hosts, music, and SFX |
 | `compositions/*.html` | One timed scene per self-contained sub-composition |
-| `assets/` | Only media and fonts used by this project |
+| `assets/` | Only media and fonts used by this project: clip-specific files rendered here, shared files hard-linked from the campaign `assets/` |
 | `meta.json` / `hyperframes.json` | Project identity and framework configuration |
 | `SPEC.md` | Measured creative and technical decisions |
 | `STORYLINES.md` | Story alternatives and the selected storyline |
@@ -44,11 +43,10 @@ Use `npx hyperframes lint` after structural changes and `npx hyperframes check -
 For the complete composition-project convention and quality gate, read [composition-projects.md](references/composition-projects.md).
 
 ## Check and install dependencies
-=======
+
 If something is missing, **install it instead of stopping or silently skipping the step** — tell the user in one line what you're installing and why, then do it:
 - Python packages: create or reuse a project-local virtual environment — `python3 -m venv .venv && .venv/bin/pip install <package>` — then run scripts with `.venv/bin/python`. Never install into the system Python.
 - System tools: `sudo pacman -S --needed ffmpeg` (Arch) / `sudo apt install ffmpeg` (Debian/Ubuntu) / `brew install ffmpeg` (macOS) / `winget install ffmpeg` (Windows). These need `sudo`: if you can't run it, give the user the command to run as `! sudo pacman -S --needed ffmpeg` and continue once it's done.
->>>>>>> b6859da (Restructure skill to match social-media-posts layout)
 
 Re-check versions after installing. If an install fails, show the error and the exact command.
 
@@ -111,7 +109,7 @@ Details: [style](references/style.md), [formats & safe zones](references/formats
 
 ## 4. Edit & export
 
-Choose suitable tools yourself; don't require the user to name libraries. Put derived media in `work/`, keep reproducible edit records in `compositions/`, and export numbered versions to `exports/` (default MP4, H.264/AAC, 1080 × 1920, square pixels). Common commands: [ffmpeg recipes](references/ffmpeg-recipes.md).
+Choose suitable tools yourself; don't require the user to name libraries. Put intermediates in `work/` (media a HyperFrames composition loads goes in its `assets/`, see [asset handling](references/composition-projects.md#asset-handling)), keep reproducible edit records in `compositions/`, and export numbered versions to `exports/` (default MP4, H.264/AAC, 1080 × 1920, square pixels). Common commands: [ffmpeg recipes](references/ffmpeg-recipes.md).
 
 Never invent results, testimonials, statistics, quotations or offers, and never splice statements into claims the speaker didn't make.
 

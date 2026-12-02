@@ -49,8 +49,8 @@ requires that scope.
 2. Read `SPEC.md`, `STORYLINES.md`, and `REVIEW.md`.
 3. Run `npx hyperframes info --json` and `npx hyperframes timeline --json`.
 4. Run history/intake commands required by the installed HyperFrames CLI before editing.
-5. Compare assets in the composition project with the parent project's raw sources. Preserve
-   originals and provenance.
+5. Compare assets in the composition project with the parent project's `assets/`, `work/` and
+   `sources/`. Preserve originals and provenance; hard-link shared files rather than copying.
 
 ## Standard planning records
 
@@ -66,11 +66,42 @@ and file names over generic adjectives.
 
 ## Asset handling
 
-- Keep raw source footage under the outer project's `sources/`.
-- Keep derived images and working files under `work/`.
-- Keep media used by the composition in the composition project's `assets/`.
-- Mirror assets into the composition only when the framework project needs to resolve them
-  locally. Do not overwrite originals or claim duplicated files are separate media.
+HyperFrames resolves `src` paths from the composition root, so every file a composition
+loads must appear in its `assets/`. It should appear there once, not as a second copy.
+
+1. **Clip-specific media** (base cut, matte, proxies used by one edit only): render directly
+   into `compositions/<slug>/assets/`. Do not render to `work/` and copy.
+2. **Shared campaign media** (logos, brand outro, fonts, music, gradients): keep the single
+   original in the campaign `assets/`. Add it to a composition as a **hard link**, e.g. from
+   `compositions/<slug>/`: `ln ../../assets/logos/logo-navy.png assets/logo-navy.png`.
+   Fall back to `cp` only if `ln` fails (different filesystem). Avoid symlinks: preview,
+   render, and cloud upload may not follow them.
+3. Never keep the same file in both `work/` and a composition's `assets/`. `work/` is for
+   intermediates no composition loads (resampled audio, ASR logs, verify frames, shot pulls).
+4. Audit existing campaigns with `scripts/dedupe_assets.sh <campaign>` (dry-run), then
+   `--apply` to turn identical copies into hard links. Renders are unaffected.
+
+Example campaign layout (one shared copy, linked into each edit):
+
+```text
+<campaign>/
+├── assets/logos/logo-navy.png        # original
+├── assets/outro.mp4                  # original
+├── work/                             # intermediates only
+└── compositions/
+    ├── clip-01-topic/assets/
+    │   ├── base.mp4                  # rendered here (clip-specific)
+    │   ├── matte.webm                # rendered here (clip-specific)
+    │   └── logo-navy.png             # hard link → assets/logos/logo-navy.png
+    └── clip-02-topic/assets/
+        ├── base.mp4
+        ├── logo-navy.png             # hard link
+        └── outro.mp4                 # hard link → assets/outro.mp4
+```
+
+Also:
+
+- Keep raw source footage under the campaign `sources/`; never move or re-encode originals.
 - Use stable, readable asset names. Preserve provenance and licenses where known.
 - For repeated photos, use deliberate crops or distinct clip ranges. Do not duplicate the
   same source node unless the timeline explicitly requires it.
