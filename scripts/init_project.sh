@@ -11,6 +11,7 @@ mk() { for d in "$@"; do [ -d "$d" ] || { mkdir -p "$d"; created+=("$d/"); }; do
 put() { [ -e "$1" ] || { cat > "$1"; created+=("$1"); }; }
 
 mk sources assets/logos assets/fonts assets/music references work transcripts compositions exports
+[ -e video-project.json ] || mk templates/video   # a config file may point to shared templates instead
 
 put brief.md <<'BRIEF'
 # Brief

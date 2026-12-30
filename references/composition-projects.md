@@ -33,6 +33,7 @@ compositions/<edit-name>/
 ├── exports/
 ├── meta.json
 ├── hyperframes.json
+├── shared-assets.json
 ├── package.json
 ├── SPEC.md
 ├── STORYLINES.md
@@ -50,7 +51,8 @@ requires that scope.
 3. Run `npx hyperframes info --json` and `npx hyperframes timeline --json`.
 4. Run history/intake commands required by the installed HyperFrames CLI before editing.
 5. Compare assets in the composition project with the parent project's `assets/`, `work/` and
-   `sources/`. Preserve originals and provenance; hard-link shared files rather than copying.
+   `sources/`. Preserve originals and provenance; hard-link shared files and copy files
+   from `sources/`.
 
 ## Standard planning records
 
@@ -64,6 +66,25 @@ requires that scope.
 Planning records are most useful when values are measurable. Prefer frame/time boundaries
 and file names over generic adjectives.
 
+## HyperFrames version
+
+Each composition pins its version in the `package.json` scripts. List the pins from the
+project folder:
+
+```bash
+grep -Eo 'hyperframes@[0-9][0-9A-Za-z.+-]*' compositions/*/package.json | sort -u
+```
+
+- **One version:** use it for the new composition: run the HyperFrames launcher with
+  `--cli-version <pin> init …`, which also writes the pin. Use the same option for later commands.
+- **Different versions:** list them per composition and ask which one the new composition
+  should use. Do not align the others.
+- **No pin yet:** use the current release and pin it.
+- **Existing compositions:** work with their own pin. The HyperFrames skill's
+  `skill-lifecycle.md` says to apply an available upgrade when resuming a project. This rule
+  overrides that: mention the newer version and upgrade only when the user agrees.
+- If the launcher refuses an old pin, report it and ask.
+
 ## Asset handling
 
 HyperFrames resolves `src` paths from the composition root, so every file a composition
@@ -71,15 +92,51 @@ loads must appear in its `assets/`. It should appear there once, not as a second
 
 1. **Clip-specific media** (base cut, matte, proxies used by one edit only): render directly
    into `compositions/<slug>/assets/`. Do not render to `work/` and copy.
-2. **Shared campaign media** (logos, brand outro, fonts, music, gradients): keep the single
-   original in the campaign `assets/`. Add it to a composition as a **hard link**, e.g. from
-   `compositions/<slug>/`: `ln ../../assets/logos/logo-navy.png assets/logo-navy.png`.
-   Fall back to `cp` only if `ln` fails (different filesystem). Avoid symlinks: preview,
-   render, and cloud upload may not follow them.
-3. Never keep the same file in both `work/` and a composition's `assets/`. `work/` is for
+2. **Shared media** (logos, brand outro, fonts, music, gradients): keep the single original in
+   the campaign `assets/`, or another [shared folder](monorepo.md), and **hard-link** it into
+   each composition through the [manifest](#shared-asset-manifest). Copy only if a hard link is
+   not possible (different filesystem). Avoid symlinks: preview, render, and cloud upload may
+   not follow them.
+3. **Files from `sources/`** are the exception: copy them, never hard-link them, because an
+   in-place edit would alter the original footage. Use a copy-on-write clone where supported;
+   it takes no extra space until one side changes:
+   - macOS (APFS): `/bin/cp -c ../../sources/photo.jpg assets/photo.jpg`
+   - Linux (Btrfs, XFS): `cp --reflink=auto ../../sources/photo.jpg assets/photo.jpg`
+4. Never keep the same file in both `work/` and a composition's `assets/`. `work/` is for
    intermediates no composition loads (resampled audio, ASR logs, verify frames, shot pulls).
-4. Audit existing campaigns with `scripts/dedupe_assets.sh <campaign>` (dry-run), then
-   `--apply` to turn identical copies into hard links. Renders are unaffected.
+
+> **Replace hard-linked files, never edit them in place.** Every link is the same file, so an
+> in-place edit changes every composition using it, and the shared original. `ffmpeg -y`,
+> `cp` onto an existing file and `>` all write in place. Write a new file, then `mv -f` it over
+> the old name: that changes only this composition, so remove its manifest entry too.
+
+### Shared asset manifest
+
+List each shared file in `compositions/<slug>/shared-assets.json`, then create the links with
+`scripts/sync_shared_assets.py` (dry-run) and `--apply`:
+
+```json
+{
+  "links": {
+    "assets/logos/logo.png": "logos/logo-navy.png",
+    "assets/outro.mp4": "outro.mp4"
+  }
+}
+```
+
+The key is the path in the composition; the value is the path inside a shared folder. Commit
+the manifest: Git does not preserve hard links, so rerun the sync after a clone or pull.
+Statuses and conflicts: [restore links after Git](monorepo.md#restore-links-after-git).
+
+### Find existing duplicates
+
+Run `scripts/dedupe_assets.py <campaign>` (dry-run), then `--apply` to turn identical copies
+into hard links. Renders are unaffected. Lines marked `source` match original footage and stay
+copies. If several compositions use the same one, put one copy in the shared `assets/` and
+rerun to link them to it. Lines marked `repeat` are duplicates within one composition, often a
+backup, and are left alone. Add a manifest entry for each file linked to a shared folder.
+Files linked only between compositions have no shared original, so the sync cannot recreate
+them: move one copy to the shared `assets/` first.
 
 Example campaign layout (one shared copy, linked into each edit):
 
@@ -110,6 +167,7 @@ Also:
 
 ## Composition structure
 
+- Check for a reusable scene before building one: [video templates](video-templates.md).
 - Keep the root composition focused on scene hosts, variables, music, and SFX.
 - Put one coherent scene in each `compositions/<scene>.html` file.
 - Give clips stable IDs and timed elements `class="clip"` with `data-start` and

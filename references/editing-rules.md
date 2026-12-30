@@ -8,7 +8,8 @@ Use this file as the default brief for Instagram Reels and TikTok shorts in the 
 - Inspect `sources/`, `assets/`, and `references/`. Read reference documents and review the actual example videos when accessible.
 - Keep original media and filenames intact. Put derived media in `work/`, transcripts in `transcripts/`, edit files in `compositions/`, and deliverables in `exports/`. Create these folders as needed.
 - If the project is already organized as a framework composition (for example, `compositions/<slug>/index.html`), treat that composition directory as the project root for the framework. Preserve its local structure and package metadata unless the user explicitly asks to reorganize it.
-- Keep a conventional project and an embedded composition project distinct: raw source media may remain in the parent `sources/` or `assets/`, while the composition project keeps its own working copy of the media it mounts. Do not silently duplicate or replace source files.
+- Keep a conventional project and an embedded composition project distinct: raw source media stays in the parent `sources/`, and shared media is hard-linked from the shared `assets/` into the composition's `assets/`. Files taken from `sources/` are the exception: copy them, never hard-link them. Replace hard-linked files instead of editing them in place. See [asset handling](composition-projects.md#asset-handling).
+- Before building an end card, captions, intro or other recurring scene, check `templates/video/` and previous compositions, then reuse or adapt what exists. See [video templates](video-templates.md).
 - Inspect project-specific planning and review files before editing: `brief.md`, `SPEC.md`, `STORYLINES.md`, `REVIEW.md`, `AGENTS.md`, and `CLAUDE.md`.
 - Choose suitable tools and libraries for the job. The user does not need to prescribe them. If a particular editor is requested, deliver a compatible editable project where supported.
 - Make reasonable creative and technical decisions. Ask only for information that materially affects the result and cannot be inferred from the footage, brief, or references.
@@ -116,6 +117,7 @@ Before delivering:
   - `meta.json` and `hyperframes.json`: project identity and framework configuration.
 - Generate asset provenance in practice: record original source names, final working filenames, licensing or usage status, grading treatment, and whether an asset is real or illustrative.
 - Mark experimental and retained warning findings deliberately. Do not remove a warning solely to produce a clean report; document why it is acceptable or fix the underlying issue.
+- After delivery, offer to save reusable scenes as video templates.
 - Preserve earlier exports for comparison. Make new revisions separately and identify the recommended latest version clearly.
 - Creating an export does not authorize publishing. Publish or send videos externally only when the user requests it.
 

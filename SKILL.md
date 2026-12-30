@@ -21,7 +21,10 @@ Treat a project with an HTML/composition entry point as an editable video projec
 
 - A conventional editor project may use `sources/`, `assets/`, `work/`, `compositions/`, and `exports/`.
 - A HyperFrames project can live in a directory below `compositions/` (for example, `compositions/branding-ad/index.html`). In that layout, the composition directory is the working project root.
-- Keep the framework project self-contained without duplicating media. Render clip-specific media (base cut, matte) directly into `compositions/<slug>/assets/`; add shared campaign media (logos, outro, fonts, music) from the campaign `assets/` as **hard links** (`ln`), not copies or symlinks. Never keep the same file in both `work/` and a composition's `assets/`. `scripts/dedupe_assets.sh` finds and links existing duplicates.
+- Keep the framework project self-contained without duplicating media. Render clip-specific media (base cut, matte) directly into `compositions/<slug>/assets/`; add shared media (logos, outro, fonts, music) from the shared `assets/` as **hard links**, not copies or symlinks. The exception is files from `sources/`: copy them, never link them. Replace hard-linked files instead of editing them in place, because an edit changes every composition that uses them. Never keep the same file in both `work/` and a composition's `assets/`. `scripts/dedupe_assets.py` finds and links existing duplicates. Details: [asset handling](references/composition-projects.md#asset-handling).
+- **Reuse scenes.** Before building an end card, captions, intro or other recurring scene, check `templates/video/` and previous compositions, then reuse or adapt what exists. See [video templates](references/video-templates.md).
+- **Keep the pinned HyperFrames version.** New compositions use the version already pinned in the project. If pins differ, report it and ask. Never upgrade an existing composition silently, even when the HyperFrames skill or a notice says to. See [versions](references/composition-projects.md#hyperframes-version).
+- In a monorepo, or when shared folders live elsewhere, run from the client folder and read `video-project.json`. See [shared folders, monorepos and Git](references/monorepo.md).
 - Do not rename or flatten a working composition project just to match the conventional folder model. Update its local instructions and use its framework-specific CLI.
 - Read the project-local `AGENTS.md`, `CLAUDE.md`, `SPEC.md`, `STORYLINES.md`, and `REVIEW.md` when present. These are project decisions, not optional comments.
 
@@ -31,7 +34,8 @@ For a new or revised HyperFrames composition, preserve this record set:
 | --- | --- |
 | `index.html` | Root composition, variables, scene hosts, music, and SFX |
 | `compositions/*.html` | One timed scene per self-contained sub-composition |
-| `assets/` | Only media and fonts used by this project: clip-specific files rendered here, shared files hard-linked from the campaign `assets/` |
+| `assets/` | Only media and fonts used by this project: clip-specific files rendered here, shared files hard-linked, `sources/` files copied |
+| `shared-assets.json` | Which shared files are linked here, so the links can be recreated |
 | `meta.json` / `hyperframes.json` | Project identity and framework configuration |
 | `SPEC.md` | Measured creative and technical decisions |
 | `STORYLINES.md` | Story alternatives and the selected storyline |
@@ -62,6 +66,7 @@ The skill works best with this layout in the project folder (one folder per clie
 │   ├── logos/                # signature / logo (transparent PNG or SVG)
 │   ├── fonts/                # TTF / OTF
 │   └── music/                # licensed music and sound effects
+├── templates/video/          # reusable scenes: end card, captions, intro
 ├── references/               # example videos, style notes (+ notes.md)
 ├── work/                     # derived media: proxies, cleaned audio, masks, crops
 ├── transcripts/              # transcriptions with timestamps
@@ -130,6 +135,7 @@ Full checklist: [export & verification](references/export.md).
 - Always summarize what changed from previous versions before finalizing.
 - Give clear links to the latest export(s) and subtitle files, plus a cover image when useful.
 - Preserve earlier exports; identify the recommended latest version clearly.
+- Offer to save scenes worth reusing as [video templates](references/video-templates.md#after-delivery).
 
 ## Scope notes
 

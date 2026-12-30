@@ -52,6 +52,7 @@ Run the agent inside one folder per client/shoot. For a new project, the skill c
 │   ├── logos/                # signature / logo
 │   ├── fonts/
 │   └── music/
+├── templates/video/          # reusable scenes: end card, captions, intro
 ├── references/               # example videos + notes.md
 ├── work/                     # derived media (proxies, cleaned audio, masks)
 ├── transcripts/
@@ -59,7 +60,12 @@ Run the agent inside one folder per client/shoot. For a new project, the skill c
 └── exports/                  # <topic>-reel-01-v01.mp4 + .srt
 ```
 
-HyperFrames edits live in `compositions/<slug>/` (own `index.html`, `hyperframes.json`, `assets/`). To avoid two copies of the same media, clip-specific files are rendered straight into the composition's `assets/`, and shared campaign assets (logos, outro, fonts, music) are **hard-linked** from the top-level `assets/` instead of copied. Run `scripts/dedupe_assets.sh <project>` to find existing duplicates (`--apply` links them).
+HyperFrames edits live in `compositions/<slug>/` (own `index.html`, `hyperframes.json`, `assets/`). To avoid two copies of the same media, clip-specific files are rendered straight into the composition's `assets/`, and shared assets (logos, outro, fonts, music) are **hard-linked** from the top-level `assets/` instead of copied. Files from `sources/` are copied, never linked. Run `scripts/dedupe_assets.py <project>` to find existing duplicates (`--apply` links them).
+
+> [!WARNING]
+> Replace a hard-linked file instead of editing it in place: an edit changes every composition that uses it.
+
+Git does not preserve hard links. Each composition lists its shared files in `shared-assets.json`, and `scripts/sync_shared_assets.py` recreates the links after a clone or pull. For several clients in one repository, see [monorepos and Git](references/monorepo.md).
 
 Projects with a different structure still work: the skill maps what's there and tells you what it will use.
 
@@ -68,12 +74,16 @@ Projects with a different structure still work: the skill maps what's there and 
 | Script | What it does |
 |---|---|
 | `init_project.sh [dir]` | Create the folder layout above |
-| `dedupe_assets.sh [dir] [--apply]` | Find media duplicated into `compositions/*/assets/` and replace with hard links (dry-run by default) |
+| `dedupe_assets.py [dir] [--apply]` | Find media duplicated into `compositions/*/assets/` and replace with hard links (dry-run by default). Reports copies of `sources/` files without linking them |
+| `sync_shared_assets.py [dir] [--apply]` | Recreate the shared links listed in each composition's `shared-assets.json` (dry-run by default). Never overwrites a file whose content differs |
 | `check-video-export.py video.mp4 [--width W --height H]` | Read-only geometry, timing and decode checks for an export |
 | `install-skill.py [--home DIR]` | Link the skill into Claude Code and Codex |
 
 ## Docs
 
+- `references/composition-projects.md`: HyperFrames projects, asset handling, version pins, quality gate
+- `references/video-templates.md`: reusable scenes in `templates/video/`
+- `references/monorepo.md`: shared folders, monorepo layout, restoring links, what to gitignore
 - `references/storyboard.md`: footage review, clip recommendation, storyboard fields
 - `references/style.md`: references & assets, story and pacing, framing, titles, branding
 - `references/formats.md`: export sizes and platform safe zones

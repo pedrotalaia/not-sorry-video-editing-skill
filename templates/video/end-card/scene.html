@@ -1,0 +1,71 @@
+<template>
+  <style>
+    /* League Gothic and Space Mono are bundled with HyperFrames. A brand font needs @font-face to assets/fonts/. */
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--ecBackground, #101010); }
+    #ec-content { position: absolute; left: 15.6%; right: 12%; top: 33%; display: flex; flex-direction: column; align-items: flex-start; }
+    #ec-logo { display: block; width: 100%; height: 150px; object-fit: contain; object-position: left center; }
+    #ec-title, #ec-subtitle { font-family: "League Gothic"; font-size: 104px; line-height: 1; color: var(--ecText, #ffffff); }
+    #ec-title { margin-top: 48px; }
+    .ec-tag { position: relative; margin-top: 16px; padding: 10px 16px 8px; font-family: "Space Mono"; font-size: 32px; line-height: 1.3; letter-spacing: 0.06em; color: var(--ecTagText, #101010); }
+    #ec-offer { margin-top: 28px; }
+    .ec-tag i { position: absolute; inset: 0; background: var(--ecText, #ffffff); transform-origin: left center; }
+    #ec-offer i { background: var(--ecAccent, #ffb000); }
+    .ec-tag span { position: relative; }
+    #ec-field { position: absolute; inset: 0; background: var(--ecAccent, #ffb000); }
+  </style>
+  <div id="root" data-composition-id="end-card" data-width="1080" data-height="1920"
+    data-composition-variables='[
+      {"id":"ecLogo","type":"string","label":"Logo file","default":"assets/logo-placeholder.svg"},
+      {"id":"ecTitle","type":"string","label":"Title","default":"TITLE"},
+      {"id":"ecSubtitle","type":"string","label":"Subtitle (optional)","default":"SUBTITLE"},
+      {"id":"ecOffer","type":"string","label":"Highlighted line (optional)","default":"HIGHLIGHT"},
+      {"id":"ecMeta","type":"string","label":"Date, place or handle (optional)","default":"DETAILS"},
+      {"id":"ecBackground","type":"color","label":"Background","default":"#101010"},
+      {"id":"ecAccent","type":"color","label":"Accent","default":"#ffb000"},
+      {"id":"ecText","type":"color","label":"Text","default":"#ffffff"},
+      {"id":"ecTagText","type":"color","label":"Text on tags","default":"#101010"},
+      {"id":"ecDuration","type":"number","label":"Duration (same as the host)","default":4,"min":1,"max":15,"step":0.1,"unit":"s"},
+      {"id":"ecMarkX","type":"number","label":"Accent mark: left","default":168,"unit":"px"},
+      {"id":"ecMarkY","type":"number","label":"Accent mark: top","default":600,"unit":"px"},
+      {"id":"ecMarkW","type":"number","label":"Accent mark: width","default":96,"unit":"px"},
+      {"id":"ecMarkH","type":"number","label":"Accent mark: height","default":12,"unit":"px"}
+    ]'>
+    <div id="ec-content">
+      <img id="ec-logo" data-var-src="ecLogo" src="assets/logo-placeholder.svg" alt="" />
+      <div id="ec-title" data-var-text="ecTitle">TITLE</div>
+      <div id="ec-subtitle" data-var-text="ecSubtitle">SUBTITLE</div>
+      <div class="ec-tag" id="ec-offer"><i></i><span data-var-text="ecOffer">HIGHLIGHT</span></div>
+      <div class="ec-tag" id="ec-meta"><i></i><span data-var-text="ecMeta">DETAILS</span></div>
+    </div>
+    <div id="ec-field"></div>
+  </div>
+  <script>
+    (function () {
+      const v = window.__hyperframes.getVariables();
+      const root = document.querySelector('[data-composition-id="end-card"][data-width]');
+      const width = Number(root.dataset.width);
+      const height = Number(root.dataset.height);
+      const mark = `inset(${v.ecMarkY}px ${width - v.ecMarkX - v.ecMarkW}px ${height - v.ecMarkY - v.ecMarkH}px ${v.ecMarkX}px)`;
+      // Below 2.5 s the whole entrance speeds up, so the finished card still holds before the cut.
+      const k = Math.min(1, v.ecDuration / 2.5);
+      const tl = gsap.timeline({ paused: true });
+      const reveal = (target, at, length) =>
+        tl.fromTo(target, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: length * k, ease: "power2.out" }, at * k);
+      const tag = (id, at) => {
+        tl.fromTo(`${id} i`, { scaleX: 0 }, { scaleX: 1, duration: 0.35 * k, ease: "power4.out" }, at * k);
+        reveal(`${id} span`, at + 0.08, 0.18);
+      };
+      for (const [id, name] of [["#ec-subtitle", "ecSubtitle"], ["#ec-offer", "ecOffer"], ["#ec-meta", "ecMeta"]]) {
+        if (!v[name]) document.querySelector(id).style.display = "none";
+      }
+      // The accent field collapses into the mark, then the logo wipes in and the copy follows.
+      tl.fromTo("#ec-field", { clipPath: "inset(0px 0px 0px 0px)" }, { clipPath: mark, duration: 0.6 * k, ease: "power3.inOut" }, 0);
+      tl.fromTo("#ec-logo", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.5 * k, ease: "expo.out" }, 0.62 * k);
+      reveal("#ec-title", 1.0, 0.2);
+      reveal("#ec-subtitle", 1.12, 0.2);
+      tag("#ec-offer", 1.3);
+      tag("#ec-meta", 1.45);
+      window.__timelines["end-card"] = tl;
+    })();
+  </script>
+</template>
