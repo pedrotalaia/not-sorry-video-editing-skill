@@ -1,11 +1,11 @@
 # ffmpeg recipes
 
-Starting points; adapt to the footage. Keep originals untouched and write derived media to `work/`.
+Use these commands as filter examples. Follow [incremental builds and reuse](reuse.md) before processing. In a generator, replace the example filenames with verified input paths and the cache callback’s temporary output path. Keep originals untouched. Write single-use composition media directly in the composition’s assets folder.
 
 ## Inspect
 ```bash
 ffprobe -v error -show_streams -show_format -of json in.mov             # streams, rotation, SAR/DAR
-ffmpeg -i in.mov -vf "fps=1/10,scale=320:-1,tile=6x4" -frames:v 1 work/contact.png   # contact sheet
+ffmpeg -i in.mov -vf "fps=1/10,scale=320:-1,tile=6x4" -frames:v 1 work/previews/contact.png   # contact sheet
 ffmpeg -i in.mov -map 0:a -af astats=metadata=1 -f null - 2>&1 | grep -E "RMS level|Peak level"  # per-channel levels
 ```
 

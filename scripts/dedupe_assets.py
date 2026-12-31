@@ -2,9 +2,9 @@
 """Replace duplicate media in compositions/*/assets/ with hard links to one shared copy.
 
 Dry-run by default; --apply makes changes. Files are compared by content. The kept copy
-comes from the shared asset folders (default: assets/), then work/, then the first
+comes from the shared asset folders (default: assets/), then the first
 composition. Composition files that match sources/ are reported and stay separate copies
-unless a shared copy exists: nothing is ever linked to sources/. Repeats within a single
+even when shared copies exist. Nothing is ever linked to sources/. Repeats within a single
 composition (often a backup beside its working file) are reported, not linked.
 """
 
@@ -21,26 +21,41 @@ from _project import (ProjectError, digest, file_id, label, media_files, replace
 
 def composition_files(root: Path) -> list[Path]:
     base = root / "compositions"
-    return [p for p in media_files(base) if "assets" in p.relative_to(base).parts[1:-1]]
+    files = []
+    for path in media_files(base):
+        parts = path.relative_to(base).parts
+        if len(parts) < 3 or parts[1] != "assets":
+            continue
+        if any(part.lower().startswith(("_pre-", "_backup", "backup", "bak.")) or
+               part.lower().endswith((".bak", ".orig")) for part in parts[2:]):
+            print(f"backup   {label(path, root)} (left alone)")
+            continue
+        files.append(path)
+    return files
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("root", nargs="?", default=".", type=Path, help="project folder (default: current folder)")
-    parser.add_argument("--apply", action="store_true", help="make the changes")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--audit", action="store_true", help="read-only inventory across the project, including work/ and revisions")
+    mode.add_argument("--apply", action="store_true", help="make the changes")
     args = parser.parse_args()
     use_safe_output()
 
     root = args.root.expanduser().resolve()
+    if args.audit:
+        from _asset_audit import audit
+        return audit(root)
     if not (root / "compositions").is_dir():
         raise ProjectError(f"No compositions/ in {root}")
     shared = []
     for folder in shared_roots(root):
         if folder.is_dir():
-            shared += media_files(folder)
+            shared += [p for p in media_files(folder)
+                       if (root / "work").resolve() not in p.resolve().parents]
         else:
             print(f"note     shared folder not found: {label(folder, root)}")
-    shared += media_files(root / "work")
     sources = media_files(root / "sources")
     if not (root / "sources").is_dir():
         print("note     sources/ not found: copies of original footage cannot be identified")
@@ -72,7 +87,7 @@ def main() -> int:
     for key, files in group(in_compositions).items():
         originals = source_by_hash.get(key, [])
         keep = [p for p in shared_by_hash.get(key, []) if file_id(p) not in footage_ids]
-        if originals and not keep:
+        if originals:
             for path in files:
                 footage += 1
                 if file_id(path) in footage_ids:

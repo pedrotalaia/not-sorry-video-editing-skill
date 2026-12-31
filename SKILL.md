@@ -9,6 +9,12 @@ Turn the current project's footage into useful, self-contained short videos usin
 
 Treat paths as relative to the user's **project folder** (the current working directory), not this skill directory. Skill scripts live in `scripts/` next to this file.
 
+## Before generating media
+
+Inventory the client project first, including existing generators, plans, transcripts, previews, shared assets and composition inputs. For revisions, identify exactly which dependencies changed. Reuse verified artifacts in place. Never rebuild a whole shoot just because the export name or version changed.
+
+Read [incremental builds and reuse](references/reuse.md) before generating any derived media. New generators must use `scripts/asset_cache.py` for repeatable steps. Keep the cache at the client root even when the renderer runs from a composition. Use `scripts/dedupe_assets.py <client> --audit` for a read-only duplicate review when needed. Avoid a full scan on routine edits.
+
 ## 0. Check dependencies
 
 Required: `ffmpeg` + `ffprobe` (cutting, cropping, audio cleanup, export, the bundled checker), `python3` 3.9+, and a working local speech-to-text runtime plus model. Prefer an existing hardware-accelerated Whisper installation; do not install a Python Whisper package when a suitable `whisper-cli` already works. Optional: `numpy`, `opencv-python`, `mediapipe` (face tracking, punch-ins, title-behind-head masks).
@@ -63,12 +69,16 @@ The skill works best with this layout in the project folder (one folder per clie
 ├── brief.md                  # optional: audience, goal, language, clips wanted
 ├── sources/                  # raw footage — never modified or renamed
 ├── assets/
+│   ├── generated/            # reusable production slides, screenshots, graphics
 │   ├── logos/                # signature / logo (transparent PNG or SVG)
 │   ├── fonts/                # TTF / OTF
 │   └── music/                # licensed music and sound effects
 ├── templates/video/          # reusable scenes: end card, captions, intro
 ├── references/               # example videos, style notes (+ notes.md)
-├── work/                     # derived media: proxies, cleaned audio, masks, crops
+├── work/
+│   ├── cache/                # reusable intermediates and index.json
+│   ├── previews/             # contact sheets and low-res previews
+│   └── review/               # QA frames and reports
 ├── transcripts/              # transcriptions with timestamps
 ├── compositions/             # storyboards, edit decisions, editable project files
 └── exports/                  # numbered deliverables: <topic>-reel-01-v01.mp4 + .srt
@@ -94,7 +104,7 @@ For a narrow revision, consult only the relevant references and preserve the lat
 
 ## 2. Review footage & storyboard
 
-Inspect every relevant source (duration, resolution, frame rate, orientation, pixel aspect ratio, audio channels, quality), transcribe the speech into `transcripts/`, and identify the strongest hooks and payoffs. Then recommend how many worthwhile, self-contained clips the footage supports and propose a storyboard for each — saved in `compositions/`.
+Inspect every relevant source (duration, resolution, frame rate, orientation, pixel aspect ratio, audio channels, quality), reuse valid transcripts or transcribe missing/changed speech into `transcripts/`, and identify the strongest hooks and payoffs. Then recommend how many worthwhile, self-contained clips the footage supports and propose a storyboard for each — saved in `compositions/`.
 
 Storyboard fields, review checklist and example prompt: [storyboards](references/storyboard.md).
 
@@ -114,7 +124,7 @@ Details: [style](references/style.md), [formats & safe zones](references/formats
 
 ## 4. Edit & export
 
-Choose suitable tools yourself; don't require the user to name libraries. Put intermediates in `work/` (media a HyperFrames composition loads goes in its `assets/`, see [asset handling](references/composition-projects.md#asset-handling)), keep reproducible edit records in `compositions/`, and export numbered versions to `exports/` (default MP4, H.264/AAC, 1080 × 1920, square pixels). Common commands: [ffmpeg recipes](references/ffmpeg-recipes.md).
+Choose suitable tools yourself; don't require the user to name libraries. Put reusable intermediates in `work/cache/` (media a HyperFrames composition loads goes in its `assets/`, see [asset handling](references/composition-projects.md#asset-handling)), keep reproducible edit records in `compositions/`, and export numbered versions to `exports/` (default MP4, H.264/AAC, 1080 × 1920, square pixels). Common commands: [ffmpeg recipes](references/ffmpeg-recipes.md).
 
 Never invent results, testimonials, statistics, quotations or offers, and never splice statements into claims the speaker didn't make.
 
@@ -132,7 +142,7 @@ Full checklist: [export & verification](references/export.md).
 
 ## 6. Deliver
 
-- Always summarize what changed from previous versions before finalizing.
+- Summarize what changed, what was reused and what had to be rebuilt.
 - Give clear links to the latest export(s) and subtitle files, plus a cover image when useful.
 - Preserve earlier exports; identify the recommended latest version clearly.
 - Offer to save scenes worth reusing as [video templates](references/video-templates.md#after-delivery).

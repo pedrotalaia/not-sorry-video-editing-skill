@@ -54,7 +54,7 @@ Run the agent inside one folder per client/shoot. For a new project, the skill c
 │   └── music/
 ├── templates/video/          # reusable scenes: end card, captions, intro
 ├── references/               # example videos + notes.md
-├── work/                     # derived media (proxies, cleaned audio, masks)
+├── work/                     # cache/, previews/, review/
 ├── transcripts/
 ├── compositions/             # storyboards, edit records, project files
 └── exports/                  # <topic>-reel-01-v01.mp4 + .srt
@@ -69,11 +69,15 @@ Git does not preserve hard links. Each composition lists its shared files in `sh
 
 Projects with a different structure still work: the skill maps what's there and tells you what it will use.
 
+For revisions, follow [incremental builds and reuse](references/reuse.md). Reusable production images live under `assets/generated/`. Only changed inputs or settings should trigger new processing.
+
 ## Scripts
 
 | Script | What it does |
 |---|---|
 | `init_project.sh [dir]` | Create the folder layout above |
+| `asset_cache.py` | Python helper for project-local incremental builds |
+| `dedupe_assets.py [dir] --audit` | Read-only media inventory including work, previews, exports and missing manifest entries |
 | `dedupe_assets.py [dir] [--apply]` | Find media duplicated into `compositions/*/assets/` and replace with hard links (dry-run by default). Reports copies of `sources/` files without linking them |
 | `sync_shared_assets.py [dir] [--apply]` | Recreate the shared links listed in each composition's `shared-assets.json` (dry-run by default). Never overwrites a file whose content differs |
 | `check-video-export.py video.mp4 [--width W --height H]` | Read-only geometry, timing and decode checks for an export |

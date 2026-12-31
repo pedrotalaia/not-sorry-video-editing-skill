@@ -90,6 +90,10 @@ grep -Eo 'hyperframes@[0-9][0-9A-Za-z.+-]*' compositions/*/package.json | sort -
 HyperFrames resolves `src` paths from the composition root, so every file a composition
 loads must appear in its `assets/`. It should appear there once, not as a second copy.
 
+Follow [incremental builds and reuse](reuse.md) before extracting a frame or generating a slide.
+Use `assets/generated/` for reusable production renders and the manifest below for each consumer.
+Pass the client root to the cache even when running HyperFrames from a nested directory.
+
 1. **Clip-specific media** (base cut, matte, proxies used by one edit only): render directly
    into `compositions/<slug>/assets/`. Do not render to `work/` and copy.
 2. **Shared media** (logos, brand outro, fonts, music, gradients): keep the single original in
@@ -130,10 +134,12 @@ Statuses and conflicts: [restore links after Git](monorepo.md#restore-links-afte
 
 ### Find existing duplicates
 
+Review `scripts/dedupe_assets.py <campaign> --audit` first. It includes revisions, previews and
+work-only repeats. It never changes files. The linking command excludes work files and source matches.
+
 Run `scripts/dedupe_assets.py <campaign>` (dry-run), then `--apply` to turn identical copies
 into hard links. Renders are unaffected. Lines marked `source` match original footage and stay
-copies. If several compositions use the same one, put one copy in the shared `assets/` and
-rerun to link them to it. Lines marked `repeat` are duplicates within one composition, often a
+copies. Keep original-media copies independent. Lines marked `repeat` are duplicates within one composition, often a
 backup, and are left alone. Add a manifest entry for each file linked to a shared folder.
 Files linked only between compositions have no shared original, so the sync cannot recreate
 them: move one copy to the shared `assets/` first.

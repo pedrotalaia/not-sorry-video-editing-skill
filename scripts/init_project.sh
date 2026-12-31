@@ -10,7 +10,7 @@ created=()
 mk() { for d in "$@"; do [ -d "$d" ] || { mkdir -p "$d"; created+=("$d/"); }; done; }
 put() { [ -e "$1" ] || { cat > "$1"; created+=("$1"); }; }
 
-mk sources assets/logos assets/fonts assets/music references work transcripts compositions exports
+mk sources assets/logos assets/fonts assets/music assets/generated references work/cache work/previews work/review transcripts compositions exports
 [ -e video-project.json ] || mk templates/video   # a config file may point to shared templates instead
 
 put brief.md <<'BRIEF'

@@ -41,18 +41,20 @@ Use the same command-scoped environment for transcription if needed. Avoid chang
 
 ## Transcribe into the project
 
+Check for a verified transcript first. Reuse it across exports and remap timings to the edit. Follow [incremental builds and reuse](reuse.md) to cache mono extraction and speech recognition separately. For a generator, request full JSON once and derive text and subtitle files from it without running Whisper again. The command below illustrates a standalone first pass.
+
 Check the microphone channels first and extract the intended channel or mix. This example assumes that a mono mix is suitable. Run from the project folder, preserving the original source:
 
 ```bash
-mkdir -p work transcripts
+mkdir -p work/cache transcripts
 ffmpeg -nostdin -n -i "sources/take-01.mp4" -map 0:a:0 -vn \
-  -ar 16000 -ac 1 -c:a pcm_s16le "work/take-01-whisper.wav"
+  -ar 16000 -ac 1 -c:a pcm_s16le "work/cache/take-01-whisper.wav"
 
 # Set the actual spoken language (e.g. pt); use auto only when unknown.
 # This command uses Pedro's installed model and PATH wrapper.
 whisper-cli \
   -m "$HOME/.local/share/whisper-vulkan/models/ggml-large-v3-turbo.bin" \
-  -f "work/take-01-whisper.wav" -l pt -t 8 \
+  -f "work/cache/take-01-whisper.wav" -l pt -t 8 \
   -otxt -osrt -ojf -of "transcripts/take-01"
 ```
 
